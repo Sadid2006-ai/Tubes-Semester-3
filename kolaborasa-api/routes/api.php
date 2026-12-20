@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CommentController;
 
 Route::get('/health', function () {
     DB::connection()->getPdo();
@@ -13,6 +14,12 @@ Route::get('/health', function () {
         'database' => DB::connection()->getDatabaseName(),
     ]);
 });
+// API Komentar
+Route::get('/komentar/ide/{ideaId}', [CommentController::class, 'index']);
+
+Route::post('/komentar', [CommentController::class, 'store']);
+
+Route::post('/komentar/{commentId}/like', [CommentController::class, 'like']);
 
 Route::get('/user', function (Request $request) {
     return $request->user();
