@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import '../styles/komentar.css';
@@ -18,15 +17,16 @@ function Komentar() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Mengambil data komentar
+  // Mengambil komentar dari backend
   const fetchKomentar = async () => {
-    setLoading(true);
-
     try {
+      setLoading(true);
+
       const res = await api.get(`/komentar/ide/${id}`);
       setKomentar(res.data?.data || []);
     } catch (error) {
       console.error('Gagal mengambil komentar:', error);
+      setKomentar([]);
     } finally {
       setLoading(false);
     }
@@ -36,29 +36,29 @@ function Komentar() {
     fetchKomentar();
   }, [id]);
 
-  // Menambahkan komentar
+  // Mengirim komentar
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !user?.id) {
       navigate('/login');
       return;
     }
 
     if (!isiKomentar.trim()) {
-      alert('Komentar tidak boleh kosong');
+      alert('Komentar tidak boleh kosong.');
       return;
     }
 
     if (submitting) return;
 
-    setSubmitting(true);
-
     try {
+      setSubmitting(true);
+
       await api.post('/komentar', {
-        id_ide: Number(id),
-        id_user: user.id,
-        isi_komentar: isiKomentar,
+        idea_id: Number(id),
+        user_id: Number(user.id),
+        content: isiKomentar,
         rating: Number(rating),
       });
 
@@ -67,29 +67,41 @@ function Komentar() {
 
       await fetchKomentar();
 
+      alert('Komentar berhasil ditambahkan.');
     } catch (error) {
       console.error('Gagal mengirim komentar:', error);
-      alert(error.response?.data?.message || 'Gagal mengirim komentar');
+      alert(
+        error.response?.data?.message ||
+        'Gagal mengirim komentar.'
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Memberikan like
-  const handleLike = async (idKomentar) => {
-    if (!isAuthenticated) {
+  // Like dan unlike komentar
+  const handleLike = async (commentId) => {
+    if (!isAuthenticated || !user?.id) {
       navigate('/login');
       return;
     }
 
     try {
-      await api.post(`/komentar/${idKomentar}/like`);
+      await api.post(`/komentar/${commentId}/like`, {
+        user_id: Number(user.id),
+      });
+
       await fetchKomentar();
     } catch (error) {
       console.error('Gagal memberikan like:', error);
+      alert(
+        error.response?.data?.message ||
+        'Gagal memberikan like.'
+      );
     }
   };
 
+  // Menampilkan rating bintang
   const renderStars = (nilai) => {
     return '★'.repeat(Number(nilai) || 0);
   };
@@ -143,19 +155,20 @@ function Komentar() {
 
       <div className="komentar-list">
         {loading ? (
-          <div className="empty-state">Memuat komentar...</div>
+          <div className="empty-state">
+            Memuat komentar...
+          </div>
         ) : komentar.length === 0 ? (
           <div className="empty-state">
             Belum ada komentar.
           </div>
         ) : (
           komentar.map((item) => (
-            <div
-              className="komentar-card"
-              key={item.id_komentar}
-            >
+            <div className="komentar-card" key={item.id}>
               <div className="komentar-top">
-                <h3>{item.nama}</h3>
+                <h3>
+                  {item.user?.name || 'Pengguna'}
+                </h3>
 
                 <span className="rating-star">
                   {renderStars(item.rating)}
@@ -163,14 +176,14 @@ function Komentar() {
               </div>
 
               <p className="isi-komentar">
-                {item.isi_komentar}
+                {item.content}
               </p>
 
               <button
                 className="btn-like"
-                onClick={() => handleLike(item.id_komentar)}
+                onClick={() => handleLike(item.id)}
               >
-                ❤️ {item.jumlah_like}
+                ❤️ {item.likes_count || 0}
               </button>
             </div>
           ))
