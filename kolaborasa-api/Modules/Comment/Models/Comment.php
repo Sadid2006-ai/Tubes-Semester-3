@@ -3,8 +3,9 @@
 namespace Modules\Comment\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\User;
-use Modules\Comment\Entities\CommentLike;
 
 class Comment extends Model
 {
@@ -15,12 +16,12 @@ class Comment extends Model
         'rating',
     ];
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function likes()
+    public function likes(): HasMany
     {
         return $this->hasMany(CommentLike::class);
     }

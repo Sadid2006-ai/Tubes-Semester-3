@@ -14,16 +14,7 @@ Route::get('/health', function () {
         'database' => DB::connection()->getDatabaseName(),
     ]);
 });
-// API Komentar
-Route::get('/komentar/ide/{ideaId}', [CommentController::class, 'index']);
 
-Route::post('/komentar', [CommentController::class, 'store']);
-
-Route::post('/komentar/{commentId}/like', [CommentController::class, 'like']);
-
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('api.auth');
 
 // Endpoint sementara khusus lokal untuk mengambil daftar akun uji (hapus setelah Auth selesai)
 if (app()->environment('local') && config('kolaborasa.dev_auth_enabled')) {

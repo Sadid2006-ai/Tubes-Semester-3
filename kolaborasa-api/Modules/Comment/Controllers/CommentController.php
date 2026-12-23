@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace Modules\Comment\Controllers;
 
-use App\Models\Comment;
-use App\Models\CommentLike;
+use Modules\Comment\Models\Comment;
+use Modules\Comment\Models\CommentLike;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
 
 class CommentController extends Controller
 {
