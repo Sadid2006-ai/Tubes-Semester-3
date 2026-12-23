@@ -32,6 +32,26 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
+  // Validasi token tersimpan saat aplikasi dibuka (mis. token sudah dicabut/kedaluwarsa)
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return;
+
+    api
+      .get('/user')
+      .then((res) => {
+        if (res.data) {
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.data));
+          setUser(res.data);
+        }
+      })
+      .catch((err) => {
+        if (err.response?.status === 401) {
+          clearSession();
+        }
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const switchDevAccount = (account) => {
     if (!account) {
       localStorage.removeItem(DEV_USER_ID_KEY);
@@ -46,11 +66,47 @@ export function AuthProvider({ children }) {
     setUser(account);
   };
 
-  const logout = () => {
+  const saveSession = ({ user: nextUser, token }) => {
+    // Sesi asli menggantikan akun uji lokal
+    localStorage.removeItem(DEV_USER_ID_KEY);
+    localStorage.setItem('token', token);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
+    setUser(nextUser);
+    return nextUser;
+  };
+
+  const clearSession = () => {
     localStorage.removeItem('token');
     localStorage.removeItem(DEV_USER_ID_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
     setUser(null);
+  };
+
+  const login = async ({ email, password }) => {
+    const res = await api.post('/login', { email, password });
+    return saveSession(res.data.data);
+  };
+
+  const register = async ({ name, email, password, password_confirmation }) => {
+    const res = await api.post('/register', {
+      name,
+      email,
+      password,
+      password_confirmation,
+    });
+    return saveSession(res.data.data);
+  };
+
+  const logout = async () => {
+    try {
+      if (localStorage.getItem('token')) {
+        await api.post('/logout');
+      }
+    } catch {
+      // Token mungkin sudah kedaluwarsa; tetap bersihkan sesi di sisi klien
+    } finally {
+      clearSession();
+    }
   };
 
   const value = {
@@ -60,6 +116,8 @@ export function AuthProvider({ children }) {
     isAdmin: user?.role === 'admin',
     devAccounts,
     switchDevAccount,
+    login,
+    register,
     logout,
     canEditIdea: (idea) =>
       Boolean(user && idea && Number(idea.user_id) === Number(user.id)),

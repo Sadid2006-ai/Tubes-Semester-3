@@ -1,12 +1,14 @@
-import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
-import Layout from './components/Layout';
-import HomePage from './pages/HomePage';
-import IdeaListPage from './pages/IdeaListPage';
-import IdeaDetailPage from './pages/IdeaDetailPage';
-import IdeaFormPage from './pages/IdeaFormPage';
-import PlaceholderPage from './pages/PlaceholderPage';
-import { ProtectedRoute } from './utils/auth';
+import React from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import HomePage from "./pages/HomePage";
+import IdeaListPage from "./pages/IdeaListPage";
+import IdeaDetailPage from "./pages/IdeaDetailPage";
+import IdeaFormPage from "./pages/IdeaFormPage";
+import PlaceholderPage from "./pages/PlaceholderPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import { ProtectedRoute } from "./utils/auth";
 
 export default function App() {
   return (
@@ -39,24 +41,8 @@ export default function App() {
         />
 
         {/* Halaman Placeholder untuk Bagian Teman */}
-        <Route
-          path="/login"
-          element={
-            <PlaceholderPage
-              title="Login"
-              description="Halaman Login dikerjakan oleh rekan tim. Gunakan switcher 'Mode Uji' di pojok kanan bawah untuk simulasi login sementara."
-            />
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <PlaceholderPage
-              title="Register"
-              description="Halaman Register dikerjakan oleh rekan tim."
-            />
-          }
-        />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route
           path="/dashboard"
           element={
