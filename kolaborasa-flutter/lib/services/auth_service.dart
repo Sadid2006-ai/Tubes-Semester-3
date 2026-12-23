@@ -21,4 +21,41 @@ class AuthService {
       throw ApiClient.parseError(e);
     }
   }
+
+  Future<({UserModel user, String token})> login({
+    required String email,
+    required String password,
+  }) {
+    return _authenticate('/login', {'email': email, 'password': password});
+  }
+
+  Future<({UserModel user, String token})> register({
+    required String name,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+  }) {
+    return _authenticate('/register', {
+      'name': name,
+      'email': email,
+      'password': password,
+      'password_confirmation': passwordConfirmation,
+    });
+  }
+
+  Future<({UserModel user, String token})> _authenticate(
+    String path,
+    Map<String, String> body,
+  ) async {
+    try {
+      final response = await _dio.post(path, data: body);
+      final data = response.data['data'];
+      return (
+        user: UserModel.fromJson(Map<String, dynamic>.from(data['user'])),
+        token: data['token'] as String,
+      );
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
 }

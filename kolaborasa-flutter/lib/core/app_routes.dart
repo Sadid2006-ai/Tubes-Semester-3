@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../screens/auth_page.dart';
 import '../screens/idea_detail_page.dart';
 import '../screens/idea_form_page.dart';
 import '../screens/main_shell.dart';
@@ -31,30 +32,13 @@ class AppRoutes {
       case login:
         return MaterialPageRoute(
           settings: settings,
-          builder: (context) => PlaceholderPage(
-            title: 'Masuk (Login)',
-            subtitle:
-                'Halaman login akan diisi oleh modul autentikasi teman tim. '
-                'Untuk pengujian lokal, gunakan pengalih akun uji di bagian atas.',
-            routeLabel: login,
-            icon: Icons.login_rounded,
-            actionLabel: 'Belum punya akun? Daftar',
-            onAction: () => Navigator.of(context).pushReplacementNamed(register),
-          ),
+          builder: (_) => const AuthPage(),
         );
 
       case register:
         return MaterialPageRoute(
           settings: settings,
-          builder: (context) => PlaceholderPage(
-            title: 'Daftar Akun (Register)',
-            subtitle:
-                'Halaman registrasi akan diisi oleh modul autentikasi teman tim.',
-            routeLabel: register,
-            icon: Icons.person_add_alt_1_rounded,
-            actionLabel: 'Sudah punya akun? Masuk',
-            onAction: () => Navigator.of(context).pushReplacementNamed(login),
-          ),
+          builder: (_) => const AuthPage(isRegister: true),
         );
 
       case dashboard:
