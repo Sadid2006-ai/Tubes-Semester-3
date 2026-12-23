@@ -1,28 +1,40 @@
-import axios from 'axios';
+import api from "../services/api";
+import { useAuth } from "../utils/auth";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
+// di dalam Dashboard():
+const { logout } = useAuth();
 
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    Accept: 'application/json',
-  },
-});
+const fetchDashboard = async (signal) => {
+  setLoading(true);
+  setErrorMsg("");
 
-// Pasang token Sanctum (atau akun uji lokal sementara) secara otomatis di setiap request
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  } else if (import.meta.env.DEV) {
-    const devUserId = localStorage.getItem('dev_user_id');
-    if (devUserId) {
-      config.headers['X-Dev-User-Id'] = devUserId;
+  try {
+    const response = await api.get("/dashboard", { signal });
+    const data = response.data?.data ?? response.data;
+
+    setDashboardData({
+      user: data.user ?? null,
+      summary: {
+        total: data.summary?.total ?? 0,
+        diajukan: data.summary?.diajukan ?? 0,
+        diproses: data.summary?.diproses ?? 0,
+        diterima: data.summary?.diterima ?? 0,
+        realisasi_ide: data.summary?.realisasi_ide ?? 0,
+        selesai: data.summary?.selesai ?? 0,
+        my_ideas_count: data.summary?.my_ideas_count ?? 0,
+      },
+      my_recent_ideas: Array.isArray(data.my_recent_ideas) ? data.my_recent_ideas : [],
+    });
+  } catch (error) {
+    if (error.name === "CanceledError" || error.code === "ERR_CANCELED") return;
+    if (error.response?.status === 401) {
+      await logout();
+      navigate("/login", { replace: true });
+      return;
     }
+    console.error("Error fetching dashboard:", error);
+    setErrorMsg("Gagal memuat data dashboard dari server.");
+  } finally {
+    setLoading(false);
   }
-
-  return config;
-});
-
-export { API_BASE_URL };
-export default api;
+};

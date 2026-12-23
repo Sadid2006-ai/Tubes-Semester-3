@@ -1,127 +1,114 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import api from "../services/api";
+import { useAuth } from "../utils/auth";
 
-function Profile() {
+const USER_STORAGE_KEY = "kolaborasa_user";
+
+export default function Profile() {
   const navigate = useNavigate();
-  const API_BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/+$/, "");
+  const { user: authUser, setUser, logout } = useAuth();
 
-  const [form, setForm] = useState({ name: "", email: "" });
-  const [role, setRole] = useState("");
+  const [form, setForm] = useState({
+    name: authUser?.name || "",
+    email: authUser?.email || "",
+  });
+  const [role, setRole] = useState(authUser?.role || "");
   const [ideasCount, setIdeasCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
+    let active = true;
 
-    const controller = new AbortController();
-    fetchProfile(token, controller.signal);
+    const fetchProfile = async () => {
+      setLoading(true);
+      setSubmitError("");
 
-    return () => controller.abort();
-  }, [navigate]);
+      try {
+        const res = await api.get("/profile");
+        if (!active) return;
 
-  const handleUnauthorized = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    navigate("/login");
-  };
+        const profileUser = res.data?.data?.user;
+        const stats = res.data?.data?.stats;
 
-  const fetchProfile = async (token, signal) => {
-    setLoading(true);
-    setErrorMsg("");
+        if (profileUser) {
+          setForm({
+            name: profileUser.name || "",
+            email: profileUser.email || "",
+          });
+          setRole(profileUser.role || "");
+          setUser(profileUser);
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profileUser));
+        }
 
-    try {
-      const res = await fetch(`${API_BASE}/profile`, {
-        signal,
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (res.status === 401) {
-        handleUnauthorized();
-        return;
+        setIdeasCount(stats?.ideas_count ?? 0);
+      } catch (err) {
+        if (!active) return;
+        if (err.response?.status === 401) {
+          await logout();
+          navigate("/login", { replace: true });
+          return;
+        }
+        setSubmitError("Gagal memuat data profil. Pastikan backend sudah berjalan.");
+      } finally {
+        if (active) setLoading(false);
       }
+    };
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    fetchProfile();
 
-      const data = await res.json();
-      setForm({
-        name: data.user?.name ?? "",
-        email: data.user?.email ?? "",
-      });
-      setRole(data.user?.role ?? "");
-      setIdeasCount(data.stats?.ideas_count ?? 0);
-
-      if (data.user) {
-        localStorage.setItem("user", JSON.stringify(data.user));
-      }
-    } catch (err) {
-      if (err.name === "AbortError") return;
-      console.error("Error fetching profile:", err);
-      setErrorMsg("Gagal memuat data profil.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    return () => {
+      active = false;
+    };
+  }, [navigate, setUser, logout]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem("token");
-    if (!token) {
-      handleUnauthorized();
-      return;
-    }
-
-    setSaving(true);
     setMessage("");
-    setErrorMsg("");
+    setSubmitError("");
+    setErrors({});
+    setSaving(true);
 
     try {
-      const res = await fetch(`${API_BASE}/profile`, {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
+      const res = await api.put("/profile", {
+        name: form.name.trim(),
+        email: form.email.trim(),
       });
 
-      if (res.status === 401) {
-        handleUnauthorized();
-        return;
+      const updatedUser = res.data?.data?.user;
+      if (updatedUser) {
+        setUser(updatedUser);
+        setRole(updatedUser.role || role);
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
       }
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        const firstError =
-          data.errors?.email?.[0] ||
-          data.errors?.name?.[0] ||
-          data.message ||
-          "Gagal memperbarui profil.";
-        setErrorMsg(firstError);
-        return;
-      }
-
-      setMessage(data.message || "Profil berhasil diperbarui.");
-      if (data.user) {
-        localStorage.setItem("user", JSON.stringify(data.user));
-        setRole(data.user.role ?? role);
-      }
+      setMessage(res.data?.message || "Profil berhasil diperbarui.");
     } catch (err) {
-      console.error("Error updating profile:", err);
-      setErrorMsg("Terjadi kesalahan saat menyimpan profil.");
+      if (err.response?.status === 401) {
+        await logout();
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      const apiErrors = err.response?.data?.errors;
+      if (apiErrors) {
+        const mapped = {};
+        Object.entries(apiErrors).forEach(([key, msgs]) => {
+          mapped[key] = Array.isArray(msgs) ? msgs[0] : msgs;
+        });
+        setErrors(mapped);
+        setSubmitError(err.response?.data?.message || "");
+      } else if (!err.response) {
+        setSubmitError("Tidak dapat terhubung ke server.");
+      } else {
+        setSubmitError("Gagal memperbarui profil. Silakan coba lagi.");
+      }
     } finally {
       setSaving(false);
     }
@@ -131,26 +118,34 @@ function Profile() {
     <div className="profile-page">
       <Navbar />
 
-      <main className="profile-container" style={{ maxWidth: 640, margin: "2rem auto", padding: "0 1rem" }}>
+      <main style={{ maxWidth: 640, margin: "2rem auto", padding: "0 1rem" }}>
         <h1>Profil Saya</h1>
 
         {loading ? (
           <p>Memuat profil...</p>
         ) : (
-          <form onSubmit={handleSubmit} className="profile-form">
-            {message && <p style={{ color: "green" }}>{message}</p>}
-            {errorMsg && <p style={{ color: "crimson" }}>{errorMsg}</p>}
+          <form onSubmit={handleSubmit} noValidate>
+            {message && (
+              <p style={{ color: "green", marginBottom: "1rem" }}>{message}</p>
+            )}
+            {submitError && (
+              <p style={{ color: "crimson", marginBottom: "1rem" }}>{submitError}</p>
+            )}
 
             <div style={{ marginBottom: "1rem" }}>
-              <label htmlFor="name">Nama</label>
+              <label htmlFor="name">Nama Lengkap</label>
               <input
                 id="name"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
                 style={{ display: "block", width: "100%", padding: "0.6rem" }}
               />
+              {errors.name && (
+                <span style={{ color: "crimson", fontSize: "0.85rem" }}>
+                  {errors.name}
+                </span>
+              )}
             </div>
 
             <div style={{ marginBottom: "1rem" }}>
@@ -160,13 +155,18 @@ function Profile() {
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
                 style={{ display: "block", width: "100%", padding: "0.6rem" }}
               />
+              {errors.email && (
+                <span style={{ color: "crimson", fontSize: "0.85rem" }}>
+                  {errors.email}
+                </span>
+              )}
             </div>
 
-            <p style={{ fontSize: "0.9rem", color: "#555" }}>
-              Role: <strong>{role || "-"}</strong> · Total Ide: <strong>{ideasCount}</strong>
+            <p style={{ fontSize: "0.9rem", color: "#555", marginBottom: "1rem" }}>
+              Role: <strong>{role || "-"}</strong> · Total Ide:{" "}
+              <strong>{ideasCount}</strong>
             </p>
 
             <button type="submit" disabled={saving}>
@@ -180,5 +180,3 @@ function Profile() {
     </div>
   );
 }
-
-export default Profile;
