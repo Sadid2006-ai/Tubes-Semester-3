@@ -10,7 +10,7 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   // Halaman Home dan List Ide memiliki hero di atas sehingga Navbar transparan (overlay)
-  const isOverlay = ["/", "/ide", "/login", "/register"].includes(pathname);
+  const isOverlay = ["/", "/ide", "/login", "/register", "/profile"].includes(pathname);
 
   const navItems = [
     { to: "/", label: "Home", end: true },

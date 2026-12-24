@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../utils/auth";
 
 const USER_STORAGE_KEY = "kolaborasa_user";
+const DEFAULT_AVATAR =
+  "https://ui-avatars.com/api/?name=User&background=32397C&color=fff&size=256";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -17,6 +17,7 @@ export default function Profile() {
   });
   const [role, setRole] = useState(authUser?.role || "");
   const [ideasCount, setIdeasCount] = useState(0);
+  const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
@@ -24,6 +25,7 @@ export default function Profile() {
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
 
     const fetchProfile = async () => {
@@ -31,7 +33,7 @@ export default function Profile() {
       setSubmitError("");
 
       try {
-        const res = await api.get("/profile");
+        const res = await api.get("/profile", { signal: controller.signal });
         if (!active) return;
 
         const payload = res.data?.data ?? res.data;
@@ -50,14 +52,19 @@ export default function Profile() {
 
         setIdeasCount(stats?.ideas_count ?? 0);
       } catch (err) {
-        if (!active) return;
+        if (!active || err.name === "CanceledError" || err.code === "ERR_CANCELED") {
+          return;
+        }
         if (err.response?.status === 401) {
           await logout();
           navigate("/login", { replace: true });
           return;
         }
         console.error("Gagal mengambil profil:", err);
-        setSubmitError("Gagal memuat data profil. Pastikan backend sudah berjalan.");
+        setSubmitError(
+          err.response?.data?.message ||
+            "Gagal memuat data profil. Pastikan backend & sesi login aktif."
+        );
       } finally {
         if (active) setLoading(false);
       }
@@ -67,8 +74,10 @@ export default function Profile() {
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [navigate, setUser, logout]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -120,76 +129,244 @@ export default function Profile() {
     }
   };
 
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
+
+  const displayName = form.name || authUser?.name || "Pengguna";
+  const avatarUrl =
+    authUser?.avatar_url ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+      displayName
+    )}&background=32397C&color=fff&size=256`;
+
   return (
-    <div className="profile-page">
-      <Navbar />
+    <div className="profile-page edit-profile-page">
+      <header className="compact-header profile-header-bg">
+        <div className="compact-header-content">
+          <h1>Profil Pengguna</h1>
+          <p>Kelola informasi akun dan pantau kontribusi ide Smart City Anda</p>
+        </div>
+      </header>
 
-      <main
-        className="profile-container"
-        style={{ maxWidth: 640, margin: "2rem auto", padding: "0 1rem" }}
-      >
-        <h1>Profil Saya</h1>
+      <div className="profile-layout-container">
+        <aside className="profile-sidebar" aria-label="Navigasi Profil">
+  <button
+    type="button"
+    className={`sidebar-icon user-icon ${
+      activeTab === "overview" ? "active" : ""
+    }`}
+    onClick={() => setActiveTab("overview")}
+    title="Ringkasan Profil"
+    aria-label="Ringkasan Profil"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+    </svg>
+  </button>
 
-        {loading ? (
-          <p>Memuat profil...</p>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate>
-            {message && (
-              <p style={{ color: "green", marginBottom: "1rem" }}>{message}</p>
-            )}
-            {submitError && (
-              <p style={{ color: "crimson", marginBottom: "1rem" }}>
-                {submitError}
-              </p>
-            )}
+  <button
+    type="button"
+    className={`sidebar-icon ${activeTab === "edit" ? "active" : ""}`}
+    onClick={() => setActiveTab("edit")}
+    title="Edit Profil"
+    aria-label="Edit Profil"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+    </svg>
+  </button>
 
-            <div style={{ marginBottom: "1rem" }}>
-              <label htmlFor="name">Nama Lengkap</label>
-              <input
-                id="name"
-                type="text"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
-                style={{ display: "block", width: "100%", padding: "0.6rem" }}
+  <Link
+    to="/ide/tambah"
+    className="sidebar-icon"
+    title="Tambah Ide"
+    aria-label="Tambah Ide"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+  </Link>
+</aside>
+
+        <section className="profile-card-wrapper">
+          <div className="profile-main-card">
+            <div className="profile-avatar-container">
+              <img
+                src={avatarUrl || DEFAULT_AVATAR}
+                alt={displayName}
+                className="profile-avatar-img"
               />
-              {errors.name && (
-                <span style={{ color: "crimson", fontSize: "0.85rem" }}>
-                  {errors.name}
-                </span>
-              )}
             </div>
 
-            <div style={{ marginBottom: "1rem" }}>
-              <label htmlFor="email">Email</label>
-              <input
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-                style={{ display: "block", width: "100%", padding: "0.6rem" }}
-              />
-              {errors.email && (
-                <span style={{ color: "crimson", fontSize: "0.85rem" }}>
-                  {errors.email}
-                </span>
-              )}
-            </div>
-
-            <p style={{ fontSize: "0.9rem", color: "#555", marginBottom: "1rem" }}>
-              Role: <strong>{role || "-"}</strong> · Total Ide:{" "}
-              <strong>{ideasCount}</strong>
+            <h2 className="profile-name">{displayName}</h2>
+            <p className="profile-role">{role || "warga"}</p>
+            <p className="profile-location">
+              <i className="fa-solid fa-envelope" />
+              <span>{form.email || authUser?.email || "-"}</span>
             </p>
 
-            <button type="submit" disabled={saving}>
-              {saving ? "Menyimpan..." : "Simpan Perubahan"}
-            </button>
-          </form>
-        )}
-      </main>
+            <div className="profile-stats">
+              <div className="stat-box">
+                <h4>{ideasCount}</h4>
+                <span>Total Ide</span>
+              </div>
+            </div>
 
-      <Footer />
+            <button
+              type="button"
+              className="btn-logout-profile"
+              onClick={handleLogout}
+            >
+              <i className="fa-solid fa-right-from-bracket" />
+              Keluar
+            </button>
+
+            <div className="profile-card-decoration" aria-hidden="true">
+              <div className="decor-yellow" />
+              <div className="decor-blue" />
+            </div>
+          </div>
+        </section>
+
+        <main className="profile-content-area">
+          <div className="profile-tabs">
+            <button
+              type="button"
+              className={activeTab === "overview" ? "active" : ""}
+              onClick={() => setActiveTab("overview")}
+            >
+              Ringkasan
+            </button>
+            <button
+              type="button"
+              className={activeTab === "edit" ? "active" : ""}
+              onClick={() => setActiveTab("edit")}
+            >
+              Edit Profil
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="status-container">
+              <p>Memuat profil...</p>
+            </div>
+          ) : submitError && !form.name && !form.email ? (
+            <div className="status-container error">
+              <p>{submitError}</p>
+            </div>
+          ) : activeTab === "overview" ? (
+            <div className="profile-post-card">
+              <div className="profile-post-body">
+                <span className="post-date">
+                  <i className="fa-solid fa-id-badge" />
+                  Status Akun Aktif
+                </span>
+                <h4>{displayName}</h4>
+                <p>Email: {form.email || "-"}</p>
+                <p>Role: {role || "-"}</p>
+                <p>Total Ide Terkirim: {ideasCount}</p>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="edit-profile-form" noValidate>
+              {message && (
+                <p style={{ color: "#155724", fontWeight: 600 }}>{message}</p>
+              )}
+              {submitError && (
+                <div className="glass-error-message">{submitError}</div>
+              )}
+
+              <div className="form-group-edit">
+                <label htmlFor="name">NAMA LENGKAP</label>
+                <input
+                  id="name"
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+                {errors.name && (
+                  <span style={{ color: "#EA4335", fontSize: 13 }}>
+                    {errors.name}
+                  </span>
+                )}
+              </div>
+
+              <div className="form-group-edit">
+                <label htmlFor="email">EMAIL</label>
+                <input
+                  id="email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  required
+                />
+                {errors.email && (
+                  <span style={{ color: "#EA4335", fontSize: 13 }}>
+                    {errors.email}
+                  </span>
+                )}
+              </div>
+
+              <div className="edit-profile-actions">
+                <button
+                  type="button"
+                  className="btn-batal"
+                  onClick={() => {
+                    setForm({
+                      name: authUser?.name || "",
+                      email: authUser?.email || "",
+                    });
+                    setErrors({});
+                    setMessage("");
+                    setSubmitError("");
+                  }}
+                >
+                  Batal
+                </button>
+                <button type="submit" className="btn-simpan" disabled={saving}>
+                  {saving ? "Menyimpan..." : "Simpan Perubahan"}
+                </button>
+              </div>
+            </form>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

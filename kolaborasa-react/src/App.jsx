@@ -8,6 +8,7 @@ import IdeaFormPage from "./pages/IdeaFormPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import Profile from "./pages/Profile";
 import { ProtectedRoute } from "./utils/auth";
 
 export default function App() {
@@ -40,24 +41,27 @@ export default function App() {
           }
         />
 
-        {/* Halaman Placeholder untuk Bagian Teman */}
+        {/* Auth */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+
+        {/* Profil - dilindungi login */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Halaman Placeholder untuk Bagian Teman */}
         <Route
           path="/dashboard"
           element={
             <PlaceholderPage
               title="Dashboard Admin"
               description="Halaman Dashboard Admin (ubah status ide & kelola kategori) dikerjakan oleh rekan tim."
-            />
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <PlaceholderPage
-              title="Profile Pengguna"
-              description="Halaman Profile pengguna dikerjakan oleh rekan tim."
             />
           }
         />
