@@ -9,11 +9,7 @@ const USER_STORAGE_KEY = "kolaborasa_user";
 
 export default function Profile() {
   const navigate = useNavigate();
-<<<<<<< HEAD
   const { user: authUser, setUser, logout } = useAuth();
-=======
-  const { user, setUser, isAuthenticated } = useAuth();
->>>>>>> 18ad1d8 (komentar lgi)
 
   const [form, setForm] = useState({
     name: authUser?.name || "",
@@ -28,7 +24,6 @@ export default function Profile() {
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
-<<<<<<< HEAD
     let active = true;
 
     const fetchProfile = async () => {
@@ -39,15 +34,16 @@ export default function Profile() {
         const res = await api.get("/profile");
         if (!active) return;
 
-        const profileUser = res.data?.data?.user;
-        const stats = res.data?.data?.stats;
+        const payload = res.data?.data ?? res.data;
+        const profileUser = payload?.user;
+        const stats = payload?.stats;
 
         if (profileUser) {
           setForm({
-            name: profileUser.name || "",
-            email: profileUser.email || "",
+            name: profileUser.name ?? "",
+            email: profileUser.email ?? "",
           });
-          setRole(profileUser.role || "");
+          setRole(profileUser.role ?? "");
           setUser(profileUser);
           localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profileUser));
         }
@@ -60,45 +56,8 @@ export default function Profile() {
           navigate("/login", { replace: true });
           return;
         }
+        console.error("Gagal mengambil profil:", err);
         setSubmitError("Gagal memuat data profil. Pastikan backend sudah berjalan.");
-=======
-    if (!isAuthenticated) {
-      navigate("/login");
-      return;
-    }
-
-    let active = true;
-
-    const fetchProfile = async () => {
-      try {
-        setLoading(true);
-        const res = await api.get("/profile");
-
-        if (!active) return;
-
-        const data = res.data;
-
-        setForm({
-          name: data.user?.name ?? "",
-          email: data.user?.email ?? "",
-        });
-
-        setRole(data.user?.role ?? "");
-        setIdeasCount(data.stats?.ideas_count ?? 0);
-
-        if (data.user) {
-          setUser(data.user);
-          localStorage.setItem(
-            "kolaborasa_user",
-            JSON.stringify(data.user)
-          );
-        }
-      } catch (error) {
-        if (!active) return;
-
-        console.error("Gagal mengambil profil:", error);
-        setErrorMsg("Gagal memuat data profil.");
->>>>>>> 18ad1d8 (komentar lgi)
       } finally {
         if (active) setLoading(false);
       }
@@ -109,35 +68,27 @@ export default function Profile() {
     return () => {
       active = false;
     };
-<<<<<<< HEAD
   }, [navigate, setUser, logout]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-=======
-  }, [isAuthenticated, navigate, setUser]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    setSaving(true);
->>>>>>> 18ad1d8 (komentar lgi)
     setMessage("");
     setSubmitError("");
     setErrors({});
     setSaving(true);
 
     try {
-<<<<<<< HEAD
       const res = await api.put("/profile", {
         name: form.name.trim(),
         email: form.email.trim(),
       });
 
-      const updatedUser = res.data?.data?.user;
+      const payload = res.data?.data ?? res.data;
+      const updatedUser = payload?.user;
+
       if (updatedUser) {
         setUser(updatedUser);
-        setRole(updatedUser.role || role);
+        setRole(updatedUser.role ?? role);
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
       }
 
@@ -149,7 +100,9 @@ export default function Profile() {
         return;
       }
 
+      console.error("Gagal memperbarui profil:", err);
       const apiErrors = err.response?.data?.errors;
+
       if (apiErrors) {
         const mapped = {};
         Object.entries(apiErrors).forEach(([key, msgs]) => {
@@ -162,32 +115,6 @@ export default function Profile() {
       } else {
         setSubmitError("Gagal memperbarui profil. Silakan coba lagi.");
       }
-=======
-      const res = await api.put("/profile", form);
-      const data = res.data;
-
-      setMessage(data.message || "Profil berhasil diperbarui.");
-
-      if (data.user) {
-        setUser(data.user);
-        localStorage.setItem(
-          "kolaborasa_user",
-          JSON.stringify(data.user)
-        );
-        setRole(data.user.role ?? role);
-      }
-    } catch (error) {
-      console.error("Gagal memperbarui profil:", error);
-
-      const errors = error.response?.data?.errors;
-
-      setErrorMsg(
-        errors?.email?.[0] ||
-        errors?.name?.[0] ||
-        error.response?.data?.message ||
-        "Gagal memperbarui profil."
-      );
->>>>>>> 18ad1d8 (komentar lgi)p
     } finally {
       setSaving(false);
     }
@@ -197,14 +124,10 @@ export default function Profile() {
     <div className="profile-page">
       <Navbar />
 
-<<<<<<< HEAD
-      <main style={{ maxWidth: 640, margin: "2rem auto", padding: "0 1rem" }}>
-=======
       <main
         className="profile-container"
         style={{ maxWidth: 640, margin: "2rem auto", padding: "0 1rem" }}
       >
->>>>>>> 18ad1d8 (komentar lgi)
         <h1>Profil Saya</h1>
 
         {loading ? (
@@ -215,7 +138,9 @@ export default function Profile() {
               <p style={{ color: "green", marginBottom: "1rem" }}>{message}</p>
             )}
             {submitError && (
-              <p style={{ color: "crimson", marginBottom: "1rem" }}>{submitError}</p>
+              <p style={{ color: "crimson", marginBottom: "1rem" }}>
+                {submitError}
+              </p>
             )}
 
             <div style={{ marginBottom: "1rem" }}>
@@ -224,14 +149,8 @@ export default function Profile() {
                 id="name"
                 type="text"
                 value={form.name}
-<<<<<<< HEAD
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-=======
-                onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })
-                }
                 required
->>>>>>> 18ad1d8 (komentar lgi)
                 style={{ display: "block", width: "100%", padding: "0.6rem" }}
               />
               {errors.name && (
@@ -247,14 +166,8 @@ export default function Profile() {
                 id="email"
                 type="email"
                 value={form.email}
-<<<<<<< HEAD
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-=======
-                onChange={(e) =>
-                  setForm({ ...form, email: e.target.value })
-                }
                 required
->>>>>>> 18ad1d8 (komentar lgi)
                 style={{ display: "block", width: "100%", padding: "0.6rem" }}
               />
               {errors.email && (
@@ -264,11 +177,7 @@ export default function Profile() {
               )}
             </div>
 
-<<<<<<< HEAD
             <p style={{ fontSize: "0.9rem", color: "#555", marginBottom: "1rem" }}>
-=======
-            <p style={{ fontSize: "0.9rem", color: "#555" }}>
->>>>>>> 18ad1d8 (komentar lgi)
               Role: <strong>{role || "-"}</strong> · Total Ide:{" "}
               <strong>{ideasCount}</strong>
             </p>
@@ -283,10 +192,4 @@ export default function Profile() {
       <Footer />
     </div>
   );
-<<<<<<< HEAD
 }
-=======
-}
-
-export default Profile;
->>>>>>> 18ad1d8 (komentar lgi)
