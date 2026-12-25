@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
+import '../core/api_client.dart';
 import '../services/comment_service.dart';
 
 class CommentPage extends StatefulWidget {
@@ -17,7 +17,7 @@ class CommentPage extends StatefulWidget {
 }
 
 class _CommentPageState extends State<CommentPage> {
-  late CommentService commentService;
+  late final CommentService commentService;
 
   final TextEditingController commentController =
       TextEditingController();
@@ -33,14 +33,7 @@ class _CommentPageState extends State<CommentPage> {
     super.initState();
 
     commentService = CommentService(
-      Dio(
-        BaseOptions(
-          baseUrl: 'http://10.0.2.2:8000/api',
-          headers: {
-            'Accept': 'application/json',
-          },
-        ),
-      ),
+      ApiClient.instance.dio,
     );
 
     getComments();
@@ -54,6 +47,8 @@ class _CommentPageState extends State<CommentPage> {
 
   // Mengambil komentar
   Future<void> getComments() async {
+    if (!mounted) return;
+
     setState(() => loading = true);
 
     try {
@@ -91,6 +86,8 @@ class _CommentPageState extends State<CommentPage> {
         rating: rating,
       );
 
+      if (!mounted) return;
+
       commentController.clear();
 
       await getComments();
@@ -115,7 +112,10 @@ class _CommentPageState extends State<CommentPage> {
 
       await getComments();
 
-      showMessage(result['message'] ?? 'Berhasil memperbarui like');
+      showMessage(
+        result['message']?.toString() ??
+            'Berhasil memperbarui like',
+      );
     } catch (e) {
       showMessage('Gagal memberikan like: $e');
     }
@@ -151,7 +151,6 @@ class _CommentPageState extends State<CommentPage> {
                         itemCount: comments.length,
                         itemBuilder: (context, index) {
                           final item = comments[index];
-
                           final user = item['user'] ?? {};
 
                           final commentId =
@@ -171,13 +170,16 @@ class _CommentPageState extends State<CommentPage> {
                                     CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    user['name'] ?? 'Pengguna',
+                                    user['name']?.toString() ??
+                                        'Pengguna',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(item['content'] ?? ''),
+                                  Text(
+                                    item['content']?.toString() ?? '',
+                                  ),
                                   const SizedBox(height: 8),
                                   Text(
                                     'Rating: ${item['rating'] ?? 5}/5',
@@ -210,13 +212,13 @@ class _CommentPageState extends State<CommentPage> {
             child: Column(
               children: [
                 DropdownButtonFormField<int>(
-                initialValue: rating,
+                  initialValue: rating,
                   decoration: const InputDecoration(
                     labelText: 'Rating',
                   ),
                   items: List.generate(
                     5,
-                    (index) => DropdownMenuItem(
+                    (index) => DropdownMenuItem<int>(
                       value: index + 1,
                       child: Text('${index + 1} Bintang'),
                     ),
