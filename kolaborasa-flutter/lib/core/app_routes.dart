@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../screens/auth_page.dart';
+import '../screens/dashboard_page.dart';
 import '../screens/idea_detail_page.dart';
 import '../screens/idea_form_page.dart';
 import '../screens/main_shell.dart';
 import '../screens/placeholder_page.dart';
+import '../screens/profile_page.dart';
 
 /// Daftar seluruh route aplikasi Kolaborasa di satu tempat.
 class AppRoutes {
@@ -23,7 +25,9 @@ class AppRoutes {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case shell:
-        final initialTab = settings.arguments is int ? settings.arguments as int : 0;
+        final initialTab = settings.arguments is int
+            ? settings.arguments as int
+            : 0;
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => MainShell(initialTabIndex: initialTab),
@@ -44,29 +48,19 @@ class AppRoutes {
       case dashboard:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const PlaceholderPage(
-            title: 'Dashboard Admin',
-            subtitle:
-                'Halaman dashboard admin akan diisi oleh modul teman tim.',
-            routeLabel: dashboard,
-            icon: Icons.dashboard_rounded,
-          ),
+          builder: (_) => const DashboardPage(),
         );
 
       case profile:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const PlaceholderPage(
-            title: 'Profil Pengguna',
-            subtitle:
-                'Halaman profil pengguna akan diisi oleh modul teman tim.',
-            routeLabel: profile,
-            icon: Icons.person_rounded,
-          ),
+          builder: (_) => const ProfilePage(),
         );
 
       case ideaComments:
-        final ideaId = settings.arguments is int ? settings.arguments as int : null;
+        final ideaId = settings.arguments is int
+            ? settings.arguments as int
+            : null;
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => PlaceholderPage(
@@ -80,7 +74,9 @@ class AppRoutes {
         );
 
       case ideaDetail:
-        final ideaId = settings.arguments is int ? settings.arguments as int : null;
+        final ideaId = settings.arguments is int
+            ? settings.arguments as int
+            : null;
         if (ideaId == null) {
           return MaterialPageRoute(
             settings: settings,
@@ -104,7 +100,9 @@ class AppRoutes {
         );
 
       case ideaEdit:
-        final ideaId = settings.arguments is int ? settings.arguments as int : null;
+        final ideaId = settings.arguments is int
+            ? settings.arguments as int
+            : null;
         if (ideaId == null) {
           return MaterialPageRoute(
             settings: settings,

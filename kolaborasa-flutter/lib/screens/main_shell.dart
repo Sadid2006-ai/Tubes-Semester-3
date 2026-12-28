@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/app_routes.dart';
 import '../core/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/dev_account_switcher.dart';
+import 'dashboard_page.dart';
 import 'home_page.dart';
 import 'idea_list_page.dart';
-import 'placeholder_page.dart';
+import 'profile_page.dart';
 
 class _ShellTab {
   final String id;
@@ -69,12 +69,8 @@ class _MainShellState extends State<MainShell> {
       label: 'Dashboard',
       icon: Icons.dashboard_outlined,
       activeIcon: Icons.dashboard_rounded,
-      page: const PlaceholderPage(
+      page: const DashboardPage(
         key: PageStorageKey('tab_dashboard'),
-        title: 'Dashboard Admin',
-        subtitle: 'Halaman dashboard admin akan diisi oleh modul teman tim.',
-        routeLabel: AppRoutes.dashboard,
-        icon: Icons.dashboard_rounded,
         showAppBar: false,
       ),
     );
@@ -84,9 +80,7 @@ class _MainShellState extends State<MainShell> {
       label: 'Ide',
       icon: Icons.lightbulb_outline_rounded,
       activeIcon: Icons.lightbulb_rounded,
-      page: const IdeaListPage(
-        key: PageStorageKey('tab_ideas'),
-      ),
+      page: const IdeaListPage(key: PageStorageKey('tab_ideas')),
     );
 
     final profileTab = _ShellTab(
@@ -94,19 +88,9 @@ class _MainShellState extends State<MainShell> {
       label: 'Profile',
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
-      page: PlaceholderPage(
-        key: const PageStorageKey('tab_profile'),
-        title: 'Profil Pengguna',
-        subtitle: auth.isGuest
-            ? 'Anda sedang berada di mode Tamu. Silakan masuk untuk mengakses profil Anda.'
-            : 'Halo ${auth.user?.name ?? ''}! Halaman profil lengkap akan diisi oleh modul teman tim.',
-        routeLabel: AppRoutes.profile,
-        icon: Icons.person_rounded,
+      page: const ProfilePage(
+        key: PageStorageKey('tab_profile'),
         showAppBar: false,
-        actionLabel: auth.isGuest ? 'Masuk ke Akun' : null,
-        onAction: auth.isGuest
-            ? () => Navigator.of(context).pushNamed(AppRoutes.login)
-            : null,
       ),
     );
 
@@ -203,7 +187,9 @@ class _KolaborasaBottomBar extends StatelessWidget {
                       Icon(
                         active ? tab.activeIcon : tab.icon,
                         size: 22,
-                        color: active ? AppTheme.primary : AppTheme.textSecondary,
+                        color: active
+                            ? AppTheme.primary
+                            : AppTheme.textSecondary,
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -212,9 +198,12 @@ class _KolaborasaBottomBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                          color:
-                              active ? AppTheme.primary : AppTheme.textSecondary,
+                          fontWeight: active
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: active
+                              ? AppTheme.primary
+                              : AppTheme.textSecondary,
                         ),
                       ),
                     ],
