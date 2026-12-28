@@ -28,8 +28,9 @@ class AppRoutes {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case shell:
-        final initialTab =
-            settings.arguments is int ? settings.arguments as int : 0;
+        final initialTab = settings.arguments is int
+            ? settings.arguments as int
+            : 0;
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => MainShell(initialTabIndex: initialTab),
@@ -60,8 +61,9 @@ class AppRoutes {
         );
 
       case ideaComments:
-        final ideaId =
-            settings.arguments is int ? settings.arguments as int : null;
+        final ideaId = settings.arguments is int
+            ? settings.arguments as int
+            : null;
         if (ideaId == null) {
           return MaterialPageRoute(
             settings: settings,
@@ -80,17 +82,15 @@ class AppRoutes {
               final userId = context.select<AuthProvider, int>(
                 (auth) => auth.user?.id ?? 0,
               );
-              return CommentPage(
-                ideaId: ideaId,
-                userId: userId,
-              );
+              return CommentPage(ideaId: ideaId, userId: userId);
             },
           ),
         );
 
       case ideaDetail:
-        final ideaId =
-            settings.arguments is int ? settings.arguments as int : null;
+        final ideaId = settings.arguments is int
+            ? settings.arguments as int
+            : null;
         if (ideaId == null) {
           return MaterialPageRoute(
             settings: settings,
@@ -114,8 +114,9 @@ class AppRoutes {
         );
 
       case ideaEdit:
-        final ideaId =
-            settings.arguments is int ? settings.arguments as int : null;
+        final ideaId = settings.arguments is int
+            ? settings.arguments as int
+            : null;
         if (ideaId == null) {
           return MaterialPageRoute(
             settings: settings,
