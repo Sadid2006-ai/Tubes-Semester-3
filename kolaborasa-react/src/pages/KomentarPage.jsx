@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import '../styles/komentar.css';
-import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
 import api from '../services/api';
 import { useAuth } from '../utils/auth';
 
@@ -108,7 +106,6 @@ function Komentar() {
 
   return (
     <div className="komentar-page">
-      <Navbar />
 
       <div className="komentar-header">
         <h1>Forum Diskusi</h1>
@@ -190,7 +187,6 @@ function Komentar() {
         )}
       </div>
 
-      <Footer />
     </div>
   );
 }
