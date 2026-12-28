@@ -29,14 +29,13 @@ class CommentController extends Controller
     {
         $validated = $request->validate([
             'idea_id' => 'required|exists:ideas,id',
-            'user_id' => 'required|exists:users,id',
             'content' => 'required|string',
             'rating' => 'nullable|integer|min:1|max:5',
         ]);
 
         $comment = Comment::create([
             'idea_id' => $validated['idea_id'],
-            'user_id' => $validated['user_id'],
+            'user_id' => $request->user()->id,
             'content' => $validated['content'],
             'rating' => $validated['rating'] ?? 5,
         ]);
@@ -53,14 +52,10 @@ class CommentController extends Controller
     // Memberikan atau membatalkan like
     public function like(Request $request, $commentId)
     {
-        $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
-        ]);
-
         $comment = Comment::findOrFail($commentId);
 
         $like = CommentLike::where('comment_id', $commentId)
-            ->where('user_id', $validated['user_id'])
+            ->where('user_id', $request->user()->id)
             ->first();
 
         if ($like) {
@@ -70,7 +65,7 @@ class CommentController extends Controller
         } else {
             CommentLike::create([
                 'comment_id' => $commentId,
-                'user_id' => $validated['user_id'],
+                'user_id' => $request->user()->id,
             ]);
 
             $liked = true;

@@ -9,6 +9,7 @@ import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import Profile from "./pages/Profile";
+import KomentarPage from "./pages/KomentarPage";
 import { ProtectedRoute } from "./utils/auth";
 
 export default function App() {
@@ -65,16 +66,7 @@ export default function App() {
             />
           }
         />
-        <Route
-          path="/ide/:id/komentar"
-          element={
-            <PlaceholderPage
-              title="Komentar Ide"
-              description="Halaman Komentar dikerjakan oleh rekan tim."
-              showIdeaId
-            />
-          }
-        />
+        <Route path="/ide/:id/komentar" element={<KomentarPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

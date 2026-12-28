@@ -73,6 +73,16 @@ class ApiClient {
     if (error is ApiException) return error;
 
     if (error is DioException) {
+      if (kDebugMode) {
+        debugPrint(
+          '[ApiClient] DioException type=${error.type} '
+          'status=${error.response?.statusCode} '
+          'uri=${error.requestOptions.uri} '
+          'message=${error.message} '
+          'error=${error.error}',
+        );
+      }
+
       final response = error.response;
       final statusCode = response?.statusCode;
       final data = response?.data;
