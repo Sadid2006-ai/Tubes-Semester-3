@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
+import '../screens/CommentPage.dart';
 import '../screens/auth_page.dart';
 import '../screens/idea_detail_page.dart';
 import '../screens/idea_form_page.dart';
@@ -67,15 +70,29 @@ class AppRoutes {
 
       case ideaComments:
         final ideaId = settings.arguments is int ? settings.arguments as int : null;
+        if (ideaId == null) {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => const PlaceholderPage(
+              title: 'Komentar Ide',
+              subtitle: 'ID ide tidak valid atau tidak ditemukan.',
+              routeLabel: ideaComments,
+              icon: Icons.error_outline_rounded,
+            ),
+          );
+        }
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => PlaceholderPage(
-            title: 'Komentar Ide',
-            subtitle: ideaId != null
-                ? 'Halaman komentar untuk Ide #$ideaId akan diisi oleh modul teman tim.'
-                : 'Halaman komentar akan diisi oleh modul teman tim.',
-            routeLabel: ideaComments,
-            icon: Icons.chat_bubble_outline_rounded,
+          builder: (_) => Builder(
+            builder: (context) {
+              final userId = context.select<AuthProvider, int>(
+                (auth) => auth.user?.id ?? 0,
+              );
+              return CommentPage(
+                ideaId: ideaId,
+                userId: userId,
+              );
+            },
           ),
         );
 

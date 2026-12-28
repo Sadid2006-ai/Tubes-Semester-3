@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../core/api_client.dart';
+import '../core/app_routes.dart';
+import '../providers/auth_provider.dart';
 import '../services/comment_service.dart';
 
 class CommentPage extends StatefulWidget {
@@ -61,7 +64,9 @@ class _CommentPageState extends State<CommentPage> {
         comments = result;
       });
     } catch (e) {
-      showMessage('Gagal mengambil komentar: $e');
+      showMessage(
+        'Gagal mengambil komentar: ${ApiClient.parseError(e).message}',
+      );
     } finally {
       if (mounted) {
         setState(() => loading = false);
@@ -71,6 +76,12 @@ class _CommentPageState extends State<CommentPage> {
 
   // Mengirim komentar
   Future<void> sendComment() async {
+    final auth = context.read<AuthProvider>();
+    if (auth.isGuest) {
+      await Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+
     if (commentController.text.trim().isEmpty) {
       showMessage('Komentar tidak boleh kosong');
       return;
@@ -81,7 +92,7 @@ class _CommentPageState extends State<CommentPage> {
     try {
       await commentService.addComment(
         ideaId: widget.ideaId,
-        userId: widget.userId,
+        userId: auth.user?.id ?? widget.userId,
         content: commentController.text.trim(),
         rating: rating,
       );
@@ -94,7 +105,9 @@ class _CommentPageState extends State<CommentPage> {
 
       showMessage('Komentar berhasil ditambahkan');
     } catch (e) {
-      showMessage('Gagal mengirim komentar: $e');
+      showMessage(
+        'Gagal mengirim komentar: ${ApiClient.parseError(e).message}',
+      );
     } finally {
       if (mounted) {
         setState(() => sending = false);
@@ -104,10 +117,16 @@ class _CommentPageState extends State<CommentPage> {
 
   // Like dan unlike komentar
   Future<void> likeComment(int commentId) async {
+    final auth = context.read<AuthProvider>();
+    if (auth.isGuest) {
+      await Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+
     try {
       final result = await commentService.toggleLike(
         commentId: commentId,
-        userId: widget.userId,
+        userId: auth.user?.id ?? widget.userId,
       );
 
       await getComments();
@@ -117,7 +136,9 @@ class _CommentPageState extends State<CommentPage> {
             'Berhasil memperbarui like',
       );
     } catch (e) {
-      showMessage('Gagal memberikan like: $e');
+      showMessage(
+        'Gagal memberikan like: ${ApiClient.parseError(e).message}',
+      );
     }
   }
 
