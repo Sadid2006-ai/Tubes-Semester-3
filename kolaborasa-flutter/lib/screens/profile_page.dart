@@ -16,11 +16,6 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  int _activeTab = 0; // 0 = Ringkasan, 1 = Edit Profil
-  final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  bool _initializedForm = false;
   bool _handlingAuthRedirect = false;
 
   @override
@@ -32,20 +27,6 @@ class _ProfilePageState extends State<ProfilePage> {
         context.read<ProfileProvider>().loadProfile(auth: auth);
       }
     });
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    super.dispose();
-  }
-
-  void _syncFormIfNeeded(String name, String email) {
-    if (_initializedForm) return;
-    _nameController.text = name;
-    _emailController.text = email;
-    _initializedForm = true;
   }
 
   Future<void> _handleUnauthorized() async {
@@ -67,6 +48,26 @@ class _ProfilePageState extends State<ProfilePage> {
   String _avatarUrl(String name) {
     final encoded = Uri.encodeComponent(name.trim().isEmpty ? 'User' : name);
     return 'https://ui-avatars.com/api/?name=$encoded&background=32397C&color=fff&size=256';
+  }
+
+  Future<void> _showEditProfileDialog(
+    BuildContext context,
+    AuthProvider auth,
+    ProfileProvider profile,
+  ) async {
+    final currentUser = profile.profileUser ?? auth.user;
+    profile.clearFeedback();
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _EditProfileAlertDialog(
+        initialName: currentUser?.name ?? '',
+        initialEmail: currentUser?.email ?? '',
+        auth: auth,
+        profile: profile,
+      ),
+    );
   }
 
   @override
@@ -135,8 +136,6 @@ class _ProfilePageState extends State<ProfilePage> {
         ? activeUser!.role
         : 'warga';
 
-    _syncFormIfNeeded(displayName, activeUser?.email ?? '');
-
     final content = RefreshIndicator(
       onRefresh: () => profile.loadProfile(auth: auth),
       child: ListView(
@@ -149,10 +148,10 @@ class _ProfilePageState extends State<ProfilePage> {
               color: AppTheme.primary,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: Column(
+            child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Profil Pengguna',
                   style: TextStyle(
                     color: Colors.white,
@@ -160,8 +159,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
+                SizedBox(height: 4),
+                Text(
                   'Kelola informasi akun dan pantau kontribusi ide Smart City Anda',
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
@@ -274,9 +273,17 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
                         children: [
+                          ElevatedButton.icon(
+                            onPressed: () =>
+                                _showEditProfileDialog(context, auth, profile),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('Edit Profil'),
+                          ),
                           OutlinedButton.icon(
                             onPressed: () =>
                                 Navigator.of(context)
@@ -287,7 +294,6 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                             label: const Text('Tambah Ide'),
                           ),
-                          const SizedBox(width: 10),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppTheme.danger,
@@ -307,25 +313,12 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 14),
 
-          // Tabs: Ringkasan / Edit Profil
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, label: Text('Ringkasan')),
-              ButtonSegment(value: 1, label: Text('Edit Profil')),
-            ],
-            selected: {_activeTab},
-            onSelectionChanged: (selection) {
-              setState(() => _activeTab = selection.first);
-            },
-          ),
-          const SizedBox(height: 14),
-
           if (profile.loading && profile.profileUser == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_activeTab == 0)
+          else
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(18),
@@ -349,6 +342,16 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ],
                     ),
+                    if (profile.message != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        profile.message!,
+                        style: const TextStyle(
+                          color: AppTheme.success,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     Text(
                       displayName,
@@ -364,122 +367,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   ],
                 ),
               ),
-            )
-          else
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (profile.message != null) ...[
-                        Text(
-                          profile.message!,
-                          style: const TextStyle(
-                            color: AppTheme.success,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      if (profile.submitError != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppTheme.danger.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            profile.submitError!,
-                            style: const TextStyle(color: AppTheme.danger),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      const Text(
-                        'NAMA LENGKAP',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _nameController,
-                        decoration: InputDecoration(
-                          errorText: profile.fieldErrors['name'],
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Nama wajib diisi'
-                            : null,
-                      ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'EMAIL',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(
-                          errorText: profile.fieldErrors['email'],
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Email wajib diisi'
-                            : null,
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          OutlinedButton(
-                            onPressed: profile.saving
-                                ? null
-                                : () {
-                                    _nameController.text =
-                                        activeUser?.name ?? '';
-                                    _emailController.text =
-                                        activeUser?.email ?? '';
-                                    profile.clearFeedback();
-                                  },
-                            child: const Text('Batal'),
-                          ),
-                          const SizedBox(width: 10),
-                          ElevatedButton(
-                            onPressed: profile.saving
-                                ? null
-                                : () async {
-                                    if (!_formKey.currentState!.validate())
-                                      return;
-                                    final ok = await profile.updateProfile(
-                                      name: _nameController.text,
-                                      email: _emailController.text,
-                                      auth: auth,
-                                    );
-                                    if (ok && mounted) {
-                                      setState(() => _activeTab = 0);
-                                    }
-                                  },
-                            child: Text(
-                              profile.saving
-                                  ? 'Menyimpan...'
-                                  : 'Simpan Perubahan',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ),
         ],
       ),
@@ -490,6 +377,158 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Profil Pengguna')),
       body: content,
+    );
+  }
+}
+
+class _EditProfileAlertDialog extends StatefulWidget {
+  const _EditProfileAlertDialog({
+    required this.initialName,
+    required this.initialEmail,
+    required this.auth,
+    required this.profile,
+  });
+
+  final String initialName;
+  final String initialEmail;
+  final AuthProvider auth;
+  final ProfileProvider profile;
+
+  @override
+  State<_EditProfileAlertDialog> createState() =>
+      _EditProfileAlertDialogState();
+}
+
+class _EditProfileAlertDialogState extends State<_EditProfileAlertDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _emailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = context.watch<ProfileProvider>();
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      title: const Text(
+        'Edit Profil',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (profile.submitError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.danger.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      profile.submitError!,
+                      style: const TextStyle(
+                        color: AppTheme.danger,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                const Text(
+                  'NAMA LENGKAP',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _nameController,
+                  enabled: !profile.saving,
+                  decoration: InputDecoration(
+                    errorText: profile.fieldErrors['name'],
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama wajib diisi'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'EMAIL',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _emailController,
+                  enabled: !profile.saving,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    errorText: profile.fieldErrors['email'],
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Email wajib diisi'
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: profile.saving
+              ? null
+              : () {
+                  widget.profile.clearFeedback();
+                  Navigator.of(context).pop();
+                },
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          onPressed: profile.saving
+              ? null
+              : () async {
+                  if (!_formKey.currentState!.validate()) return;
+                  final ok = await widget.profile.updateProfile(
+                    name: _nameController.text,
+                    email: _emailController.text,
+                    auth: widget.auth,
+                  );
+                  if (!ok || !context.mounted) return;
+                  final msg =
+                      widget.profile.message ?? 'Profil berhasil diperbarui.';
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(msg)));
+                },
+          child: Text(profile.saving ? 'Menyimpan...' : 'Simpan Perubahan'),
+        ),
+      ],
     );
   }
 }
