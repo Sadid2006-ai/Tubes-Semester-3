@@ -5,11 +5,11 @@ import HomePage from "./pages/HomePage";
 import IdeaListPage from "./pages/IdeaListPage";
 import IdeaDetailPage from "./pages/IdeaDetailPage";
 import IdeaFormPage from "./pages/IdeaFormPage";
-import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import Profile from "./pages/Profile";
 import KomentarPage from "./pages/KomentarPage";
+import Dashboard from "./pages/Dashboard";
 import { ProtectedRoute } from "./utils/auth";
 
 export default function App() {
@@ -60,10 +60,9 @@ export default function App() {
         <Route
           path="/dashboard"
           element={
-            <PlaceholderPage
-              title="Dashboard Admin"
-              description="Halaman Dashboard Admin (ubah status ide & kelola kategori) dikerjakan oleh rekan tim."
-            />
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
           }
         />
         <Route path="/ide/:id/komentar" element={<KomentarPage />} />

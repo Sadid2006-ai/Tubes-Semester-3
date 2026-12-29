@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import '../styles/komentar.css';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Heart, MessageCircle, Star } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../utils/auth';
 
@@ -14,6 +14,7 @@ function Komentar() {
   const [rating, setRating] = useState(5);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [idea, setIdea] = useState(null);
 
   // Mengambil komentar dari backend
   const fetchKomentar = async () => {
@@ -32,6 +33,11 @@ function Komentar() {
 
   useEffect(() => {
     fetchKomentar();
+
+    api
+      .get(`/ideas/${id}`)
+      .then((res) => setIdea(res.data?.data || null))
+      .catch(() => setIdea(null));
   }, [id]);
 
   // Mengirim komentar
@@ -101,92 +107,129 @@ function Komentar() {
 
   // Menampilkan rating bintang
   const renderStars = (nilai) => {
-    return '★'.repeat(Number(nilai) || 0);
+    const score = Number(nilai) || 0;
+    return (
+      <span className="komentar-rating-stars" aria-label={`Rating ${score} dari 5`}>
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            size={15}
+            fill={star <= score ? 'currentColor' : 'none'}
+            className={star <= score ? 'komentar-rating-star--active' : ''}
+          />
+        ))}
+      </span>
+    );
   };
 
   return (
     <div className="komentar-page">
+      <section className="komentar-hero">
+        <div className="komentar-hero__overlay" />
+        <div className="container komentar-hero__content">
+          <Link to={`/ide/${id}`} className="komentar-back">
+            <ArrowLeft size={18} />
+            Kembali ke Detail Ide
+          </Link>
+          <span className="komentar-hero__eyebrow">Forum Diskusi</span>
+          <h1>{idea?.title || 'Diskusi Ide'}</h1>
+          <p>Berikan tanggapan dan masukan terhadap ide yang dipublikasikan.</p>
+        </div>
+      </section>
 
-      <div className="komentar-header">
-        <h1>Forum Diskusi</h1>
-        <p>
-          Berikan tanggapan dan masukan
-          terhadap ide yang dipublikasikan.
-        </p>
-      </div>
-
-      <div className="komentar-form-container">
-        <h2>Tulis Komentar</h2>
-
-        <form onSubmit={handleSubmit}>
-          <textarea
-            value={isiKomentar}
-            onChange={(e) => setIsiKomentar(e.target.value)}
-            placeholder="Tulis komentar Anda..."
-          />
-
-          <div className="rating-group">
-            <label>Rating :</label>
-
-            <select
-              value={rating}
-              onChange={(e) => setRating(Number(e.target.value))}
-            >
-              {[1, 2, 3, 4, 5].map((nilai) => (
-                <option key={nilai} value={nilai}>
-                  {nilai} ⭐
-                </option>
-              ))}
-            </select>
+      <main className="container komentar-layout">
+        <section className="komentar-form-card" aria-labelledby="komentar-form-title">
+          <div className="komentar-form-card__header">
+            <div className="komentar-form-card__icon">
+              <MessageCircle size={22} />
+            </div>
+            <div>
+              <span>Tanggapan Warga</span>
+              <h2 id="komentar-form-title">Tulis Komentar</h2>
+            </div>
           </div>
 
-          <button
-            type="submit"
-            className="btn-kirim"
-            disabled={submitting}
-          >
-            {submitting ? 'Mengirim...' : 'Kirim Komentar'}
-          </button>
-        </form>
-      </div>
+          <form onSubmit={handleSubmit} className="komentar-form">
+            <label htmlFor="komentar-content">Komentar</label>
+            <textarea
+              id="komentar-content"
+              value={isiKomentar}
+              onChange={(e) => setIsiKomentar(e.target.value)}
+              placeholder="Tulis komentar Anda..."
+              rows={5}
+            />
 
-      <div className="komentar-list">
-        {loading ? (
-          <div className="empty-state">
-            Memuat komentar...
-          </div>
-        ) : komentar.length === 0 ? (
-          <div className="empty-state">
-            Belum ada komentar.
-          </div>
-        ) : (
-          komentar.map((item) => (
-            <div className="komentar-card" key={item.id}>
-              <div className="komentar-top">
-                <h3>
-                  {item.user?.name || 'Pengguna'}
-                </h3>
-
-                <span className="rating-star">
-                  {renderStars(item.rating)}
-                </span>
+            <div className="komentar-form__footer">
+              <div className="rating-group">
+                <label htmlFor="komentar-rating">Rating</label>
+                <select
+                  id="komentar-rating"
+                  value={rating}
+                  onChange={(e) => setRating(Number(e.target.value))}
+                >
+                  {[1, 2, 3, 4, 5].map((nilai) => (
+                    <option key={nilai} value={nilai}>
+                      {nilai} dari 5
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <p className="isi-komentar">
-                {item.content}
-              </p>
-
               <button
-                className="btn-like"
-                onClick={() => handleLike(item.id)}
+                type="submit"
+                className="btn-kirim"
+                disabled={submitting}
               >
-                ❤️ {item.likes_count || 0}
+                {submitting ? 'Mengirim...' : 'Kirim Komentar'}
               </button>
             </div>
-          ))
-        )}
-      </div>
+          </form>
+        </section>
 
+        <section className="komentar-list-section" aria-labelledby="komentar-list-title">
+          <div className="komentar-list-header">
+            <h2 id="komentar-list-title">Semua Komentar</h2>
+            <span>{komentar.length} tanggapan</span>
+          </div>
+
+          <div className="komentar-list">
+            {loading ? (
+              <div className="komentar-empty-state">Memuat komentar...</div>
+            ) : komentar.length === 0 ? (
+              <div className="komentar-empty-state">
+                <MessageCircle size={38} />
+                <h3>Belum Ada Komentar</h3>
+                <p>Jadilah yang pertama memberikan tanggapan untuk ide ini.</p>
+              </div>
+            ) : (
+              komentar.map((item) => (
+                <article className="komentar-card" key={item.id}>
+                  <div className="komentar-card__header">
+                    <div className="komentar-avatar">
+                      {(item.user?.name || 'P').charAt(0).toUpperCase()}
+                    </div>
+                    <div className="komentar-card__identity">
+                      <h3>{item.user?.name || 'Pengguna'}</h3>
+                      {renderStars(item.rating)}
+                    </div>
+                  </div>
+
+                  <p className="isi-komentar">{item.content}</p>
+
+                  <button
+                    type="button"
+                    className="btn-like"
+                    onClick={() => handleLike(item.id)}
+                  >
+                    <Heart size={16} />
+                    <span>{item.likes_count || 0}</span>
+                  </button>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
