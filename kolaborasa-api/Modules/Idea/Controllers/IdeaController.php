@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Modules\Idea\Models\Idea;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -177,6 +178,32 @@ class IdeaController extends Controller
         return response()->json([
             'message' => 'Ide berhasil diperbarui.',
             'data' => $idea->toApiArray($currentUser),
+        ]);
+    }
+
+    public function updateStatus(Request $request, int $id): JsonResponse
+    {
+        if ($request->user()->role !== 'admin') {
+            return response()->json(['message' => 'Hanya admin yang dapat mengubah status ide.'], 403);
+        }
+
+        $idea = Idea::find($id);
+        if (! $idea) {
+            return response()->json(['message' => 'Ide tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', Rule::in(Idea::STATUSES)],
+        ]);
+
+        $idea->update(['status' => $validated['status']]);
+
+        return response()->json([
+            'message' => 'Status ide berhasil diperbarui.',
+            'data' => [
+                'id' => $idea->id,
+                'status' => $idea->status,
+            ],
         ]);
     }
 

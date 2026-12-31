@@ -14,9 +14,14 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        $ideasCount = Idea::query()
+        $ideas = Idea::query()
             ->where('user_id', $user->id)
-            ->count();
+            ->with(['category:id,name,slug', 'user:id,name'])
+            ->withLikeInfo($user)
+            ->latest()
+            ->get()
+            ->map(fn (Idea $idea) => $idea->toApiArray($user))
+            ->values();
 
         return response()->json([
             'data' => [
@@ -28,8 +33,9 @@ class ProfileController extends Controller
                     'created_at' => $user->created_at,
                 ],
                 'stats' => [
-                    'ideas_count' => $ideasCount,
+                    'ideas_count' => $ideas->count(),
                 ],
+                'ideas' => $ideas,
             ],
         ]);
     }

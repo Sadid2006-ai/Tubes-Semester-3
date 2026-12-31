@@ -10,6 +10,7 @@ Route::get('/ideas/{id}/document', [IdeaController::class, 'document'])->whereNu
 
 Route::middleware('api.auth')->group(function () {
     Route::post('/ideas', [IdeaController::class, 'store']);
+    Route::patch('/ideas/{id}/status', [IdeaController::class, 'updateStatus'])->whereNumber('id');
     Route::put('/ideas/{id}', [IdeaController::class, 'update'])->whereNumber('id');
     Route::patch('/ideas/{id}', [IdeaController::class, 'update'])->whereNumber('id');
     Route::delete('/ideas/{id}', [IdeaController::class, 'destroy'])->whereNumber('id');

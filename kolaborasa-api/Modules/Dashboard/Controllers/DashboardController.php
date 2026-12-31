@@ -12,6 +12,9 @@ class DashboardController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
+        if ($user->role !== 'admin') {
+            return response()->json(['message' => 'Hanya admin yang dapat mengakses dashboard.'], 403);
+        }
 
         // Hitung semua status ide dalam 1 query agar efisien & mudah dijelaskan
         $statusCounts = Idea::query()
@@ -33,7 +36,6 @@ class DashboardController extends Controller
             ->with(['user:id,name', 'category:id,name,slug'])
             ->withLikeInfo($user)
             ->latest()
-            ->take(5)
             ->get()
             ->map(fn(Idea $idea) => $idea->toApiArray($user))
             ->values();

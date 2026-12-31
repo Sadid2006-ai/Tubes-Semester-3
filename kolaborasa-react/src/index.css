@@ -1924,11 +1924,19 @@ textarea {
   min-width: 0;
 }
 
-.dashboard-status {
+.dashboard-status-control {
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.dashboard-status {
+  position: static;
   padding: 6px 10px;
   border-radius: 999px;
   background: #fff7bf;
@@ -1936,6 +1944,50 @@ textarea {
   box-shadow: 0 4px 12px rgba(17, 24, 39, 0.12);
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+.dashboard-status-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid rgba(50, 57, 124, 0.16);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #32397c;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.12);
+}
+
+.dashboard-status-edit:hover {
+  background: #32397c;
+  color: #ffffff;
+}
+
+.dashboard-status-modal label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.dashboard-status-modal select {
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 11px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.dashboard-status-modal__error {
+  margin: -8px 0 18px !important;
+  color: #b91c1c !important;
 }
 
 .dashboard-status--diproses {
@@ -2242,6 +2294,21 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.profile-page .profile-ideas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.profile-page .profile-idea-item {
+  min-width: 0;
+}
+
+.profile-page .profile-idea-status {
+  display: inline-block;
+  margin-top: 10px;
 }
 
 .profile-page .post-date {

@@ -2,10 +2,18 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../utils/auth";
+import IdeaCard from "../components/IdeaCard";
 
 const USER_STORAGE_KEY = "kolaborasa_user";
 const DEFAULT_AVATAR =
   "https://ui-avatars.com/api/?name=User&background=32397C&color=fff&size=256";
+const STATUS_CLASS = {
+  Diajukan: "status-badge--submitted",
+  Diproses: "status-badge--process",
+  Diterima: "status-badge--accepted",
+  "Realisasi Ide": "status-badge--realization",
+  Selesai: "status-badge--done",
+};
 
 function Profile() {
   const navigate = useNavigate();
@@ -17,6 +25,7 @@ function Profile() {
   });
   const [role, setRole] = useState(authUser?.role || "");
   const [ideasCount, setIdeasCount] = useState(0);
+  const [ideas, setIdeas] = useState([]);
   const [activeTab, setActiveTab] = useState("overview");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -41,6 +50,7 @@ function Profile() {
       });
       setRole(authUser?.role || "");
       setIdeasCount(0);
+      setIdeas([]);
 
       try {
         const res = await api.get("/profile", { signal: controller.signal });
@@ -61,6 +71,7 @@ function Profile() {
         }
 
         setIdeasCount(stats?.ideas_count ?? 0);
+        setIdeas(Array.isArray(payload?.ideas) ? payload.ideas : []);
       } catch (err) {
         if (
           !active ||
@@ -108,7 +119,6 @@ function Profile() {
         setIsEditModalOpen(false);
         setErrors({});
         setErrorMsg("");
-        setActiveTab("overview");
       }
     };
 
@@ -129,7 +139,6 @@ function Profile() {
     });
     setErrors({});
     setErrorMsg("");
-    setActiveTab("edit");
     setIsEditModalOpen(true);
   };
 
@@ -137,7 +146,6 @@ function Profile() {
     setIsEditModalOpen(false);
     setErrors({});
     setErrorMsg("");
-    setActiveTab("overview");
   };
 
   const handleSubmit = async (e) => {
@@ -181,7 +189,6 @@ function Profile() {
 
       setMessage(res.data?.message || "Profil berhasil diperbarui.");
       setIsEditModalOpen(false);
-      setActiveTab("overview");
     } catch (err) {
       if (err.response?.status === 401) {
         await logout();
@@ -311,10 +318,10 @@ function Profile() {
             </button>
             <button
               type="button"
-              className={isEditModalOpen ? "active" : ""}
-              onClick={openEditModal}
+              className={activeTab === "ideas" ? "active" : ""}
+              onClick={() => setActiveTab("ideas")}
             >
-              Edit Profil
+              Ide Saya
             </button>
           </div>
 
@@ -332,11 +339,11 @@ function Profile() {
             <div className="status-container">
               <p>Memuat profil...</p>
             </div>
-          ) : errorMsg && !isEditModalOpen && !form.name && !form.email ? (
+          ) : errorMsg && !isEditModalOpen ? (
             <div className="status-container error">
               <p>{errorMsg}</p>
             </div>
-          ) : (
+          ) : activeTab === "overview" ? (
             <div className="profile-post-card">
               <div className="profile-post-body">
                 <span className="post-date">
@@ -348,6 +355,30 @@ function Profile() {
                 <p>Role: {role || "-"}</p>
                 <p>Total Ide Terkirim: {ideasCount}</p>
               </div>
+            </div>
+          ) : ideas.length > 0 ? (
+            <div className="profile-ideas-grid">
+              {ideas.map((idea) => (
+                <article className="profile-idea-item" key={idea.id}>
+                  <IdeaCard idea={idea} showLike={false} />
+                  <span
+                    className={`status-badge profile-idea-status ${
+                      STATUS_CLASS[idea.status] || ""
+                    }`}
+                  >
+                    Status: {idea.status}
+                  </span>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="state-box">
+              <i className="fa-regular fa-lightbulb" aria-hidden="true" />
+              <h3>Belum Ada Ide</h3>
+              <p>Ide yang Anda ajukan akan tampil di sini.</p>
+              <Link to="/ide/tambah" className="btn-primary">
+                Ajukan Ide
+              </Link>
             </div>
           )}
         </main>
