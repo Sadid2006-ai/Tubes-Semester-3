@@ -67,6 +67,21 @@ export default function Dashboard() {
     ? dashboardData.recent_ideas
     : [];
 
+  const handleLikeUpdated = (ideaId, likesCount, isLiked) => {
+    setDashboardData((prev) => {
+      if (!prev) return prev;
+      const list = Array.isArray(prev.recent_ideas) ? prev.recent_ideas : [];
+      return {
+        ...prev,
+        recent_ideas: list.map((item) =>
+          item.id === ideaId
+            ? { ...item, likes_count: likesCount, is_liked: isLiked }
+            : item
+        ),
+      };
+    });
+  };
+
   const stats = [
     {
       label: "Total Ide",
@@ -174,7 +189,11 @@ export default function Dashboard() {
                 <div className="ideas-grid dashboard-ideas-grid">
                   {recentIdeas.map((idea) => (
                     <div className="dashboard-idea-card" key={idea.id}>
-                      <IdeaCard idea={idea} showLike={false} />
+                      <IdeaCard
+                        idea={idea}
+                        showLike
+                        onLikeUpdated={handleLikeUpdated}
+                      />
                       <span
                         className={`dashboard-status dashboard-status--${String(
                           idea.status

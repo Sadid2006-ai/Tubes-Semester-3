@@ -191,7 +191,7 @@ class _HomeHeroWithSearch extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               Image.asset(
-                'assets/images/hero.png',
+                'assets/images/gambar_kota_1.jpeg',
                 fit: BoxFit.cover,
               ),
               Container(
@@ -233,7 +233,7 @@ class _LatestInnovationBanner extends StatelessWidget {
       children: [
         Positioned.fill(
           child: Image.asset(
-            'assets/images/hero.png',
+            'assets/images/gambar_kota_1.jpeg',
             fit: BoxFit.cover,
           ),
         ),
