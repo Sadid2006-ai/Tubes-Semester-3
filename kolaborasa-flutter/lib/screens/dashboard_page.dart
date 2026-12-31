@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/api_client.dart';
 import '../core/app_routes.dart';
 import '../core/app_theme.dart';
 import '../models/idea_model.dart';
@@ -19,6 +18,13 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   bool _handlingAuthRedirect = false;
+  static const List<String> _ideaStatuses = [
+    'Diajukan',
+    'Diproses',
+    'Diterima',
+    'Realisasi Ide',
+    'Selesai',
+  ];
 
   @override
   void initState() {
@@ -50,6 +56,98 @@ class _DashboardPageState extends State<DashboardPage> {
       default:
         return AppTheme.primary;
     }
+  }
+
+  Future<void> _showStatusDialog(IdeaModel idea) async {
+    final dashboardProvider = context.read<DashboardProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    var selectedStatus = idea.status;
+    final statuses = _ideaStatuses.contains(selectedStatus)
+        ? _ideaStatuses
+        : [selectedStatus, ..._ideaStatuses];
+    var saving = false;
+    String? errorMessage;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Ubah Status Ide'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Perbarui perkembangan untuk "${idea.title}".'),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: selectedStatus,
+                decoration: const InputDecoration(labelText: 'Status ide'),
+                items: statuses
+                    .map(
+                      (status) =>
+                          DropdownMenuItem(value: status, child: Text(status)),
+                    )
+                    .toList(),
+                onChanged: saving
+                    ? null
+                    : (value) {
+                        if (value == null) return;
+                        setDialogState(() {
+                          selectedStatus = value;
+                          errorMessage = null;
+                        });
+                      },
+              ),
+              if (errorMessage != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  errorMessage!,
+                  style: const TextStyle(color: AppTheme.danger),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: saving || selectedStatus == idea.status
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        saving = true;
+                        errorMessage = null;
+                      });
+                      try {
+                        await dashboardProvider.updateIdeaStatus(
+                          ideaId: idea.id,
+                          status: selectedStatus,
+                        );
+                        if (!mounted || !dialogContext.mounted) return;
+                        Navigator.of(dialogContext).pop();
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text('Status ide berhasil diperbarui.'),
+                          ),
+                        );
+                      } catch (error) {
+                        if (!dialogContext.mounted) return;
+                        setDialogState(() {
+                          saving = false;
+                          errorMessage = error.toString();
+                        });
+                      }
+                    },
+              child: Text(saving ? 'Menyimpan...' : 'Simpan Status'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -216,7 +314,7 @@ class _DashboardPageState extends State<DashboardPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Ide Terbaru Saya',
+                  'Seluruh Ide Warga',
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
@@ -229,25 +327,28 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ),
             const SizedBox(height: 8),
-            if (provider.data.myRecentIdeas.isEmpty)
+            if (provider.data.recentIdeas.isEmpty)
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
                   child: Text(
-                    'Belum ada ide terbaru yang tercatat.',
+                    'Belum ada ide warga yang diajukan.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppTheme.textSecondary),
                   ),
                 ),
               )
             else
-              ...provider.data.myRecentIdeas.map(
-                (idea) => _RecentIdeaTile(
+              ...provider.data.recentIdeas.map(
+                (idea) => _DashboardIdeaTile(
                   idea: idea,
                   statusColor: _statusColor(idea.status),
                   onTap: () =>
                       Navigator.of(context)
                           .pushNamed(AppRoutes.ideaDetail, arguments: idea.id),
+                  onChangeStatus: auth.isAdmin
+                      ? () => _showStatusDialog(idea)
+                      : null,
                 ),
               ),
           ],
@@ -264,16 +365,18 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 }
 
-class _RecentIdeaTile extends StatelessWidget {
-  const _RecentIdeaTile({
+class _DashboardIdeaTile extends StatelessWidget {
+  const _DashboardIdeaTile({
     required this.idea,
     required this.statusColor,
     required this.onTap,
+    this.onChangeStatus,
   });
 
   final IdeaModel idea;
   final Color statusColor;
   final VoidCallback onTap;
+  final VoidCallback? onChangeStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -288,24 +391,38 @@ class _RecentIdeaTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
-          idea.location.isNotEmpty ? idea.location : idea.summary,
-          maxLines: 1,
+          '${idea.author?.name ?? 'Warga'} · '
+          '${idea.location.isNotEmpty ? idea.location : idea.summary}',
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            idea.status,
-            style: TextStyle(
-              color: statusColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                idea.status,
+                style: TextStyle(
+                  color: statusColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-          ),
+            if (onChangeStatus != null)
+              IconButton(
+                onPressed: onChangeStatus,
+                tooltip: 'Ubah status',
+                icon: const Icon(Icons.edit_outlined),
+                color: AppTheme.primary,
+                visualDensity: VisualDensity.compact,
+              ),
+          ],
         ),
       ),
     );

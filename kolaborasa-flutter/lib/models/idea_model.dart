@@ -100,6 +100,7 @@ class IdeaModel {
   }
 
   IdeaModel copyWith({
+    String? status,
     int? likesCount,
     bool? isLiked,
   }) {
@@ -108,7 +109,7 @@ class IdeaModel {
       title: title,
       location: location,
       summary: summary,
-      status: status,
+      status: status ?? this.status,
       categoryId: categoryId,
       category: category,
       userId: userId,

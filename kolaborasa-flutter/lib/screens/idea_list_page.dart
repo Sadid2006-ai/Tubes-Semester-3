@@ -122,7 +122,7 @@ class _IdeaListPageState extends State<IdeaListPage> {
                 locationController: _locationController,
                 categories: categoryProvider.categories,
                 selectedCategoryId: ideaProvider.categoryIdFilter,
-                totalIdeas: ideaProvider.meta.total,
+                totalIdeas: ideaProvider.totalIdeasCount,
                 onCategoryChanged: (val) => _applySearch(
                   categoryId: val,
                   clearCategory: val == null,

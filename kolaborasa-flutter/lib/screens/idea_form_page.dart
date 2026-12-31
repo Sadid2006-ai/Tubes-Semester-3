@@ -8,8 +8,10 @@ import '../core/api_client.dart';
 import '../core/app_theme.dart';
 import '../models/category_model.dart';
 import '../models/idea_model.dart';
+import '../providers/auth_provider.dart';
 import '../providers/category_provider.dart';
 import '../providers/idea_provider.dart';
+import '../providers/profile_provider.dart';
 
 class IdeaFormPage extends StatefulWidget {
   const IdeaFormPage({super.key, this.ideaId});
@@ -264,6 +266,10 @@ class _IdeaFormPageState extends State<IdeaFormPage> {
           imageName: _imageName ?? 'image.jpg',
           documentBytes: _documentBytes!,
           documentName: _documentName ?? 'document.pdf',
+        );
+        if (!mounted) return;
+        await context.read<ProfileProvider>().loadProfile(
+          auth: context.read<AuthProvider>(),
         );
       }
 

@@ -38,21 +38,44 @@ class DashboardSummary {
       myIdeasCount: _parseInt(json['my_ideas_count']),
     );
   }
+
+  DashboardSummary copyWith({
+    int? total,
+    int? diajukan,
+    int? diproses,
+    int? diterima,
+    int? realisasiIde,
+    int? selesai,
+    int? myIdeasCount,
+  }) {
+    return DashboardSummary(
+      total: total ?? this.total,
+      diajukan: diajukan ?? this.diajukan,
+      diproses: diproses ?? this.diproses,
+      diterima: diterima ?? this.diterima,
+      realisasiIde: realisasiIde ?? this.realisasiIde,
+      selesai: selesai ?? this.selesai,
+      myIdeasCount: myIdeasCount ?? this.myIdeasCount,
+    );
+  }
 }
 
 class DashboardData {
   final UserModel? user;
   final DashboardSummary summary;
+  final List<IdeaModel> recentIdeas;
   final List<IdeaModel> myRecentIdeas;
 
   const DashboardData({
     this.user,
     this.summary = const DashboardSummary(),
+    this.recentIdeas = const [],
     this.myRecentIdeas = const [],
   });
 
   factory DashboardData.fromJson(Map<String, dynamic> json) {
     final rawSummary = json['summary'];
+    final rawIdeas = json['recent_ideas'];
     final rawRecent = json['my_recent_ideas'];
 
     return DashboardData(
@@ -62,12 +85,31 @@ class DashboardData {
       summary: rawSummary is Map
           ? DashboardSummary.fromJson(Map<String, dynamic>.from(rawSummary))
           : const DashboardSummary(),
+      recentIdeas: rawIdeas is List
+          ? rawIdeas
+                .whereType<Map>()
+                .map((e) => IdeaModel.fromJson(Map<String, dynamic>.from(e)))
+                .toList()
+          : const [],
       myRecentIdeas: rawRecent is List
           ? rawRecent
                 .whereType()
                 .map((e) => IdeaModel.fromJson(Map<String, dynamic>.from(e)))
                 .toList()
           : const [],
+    );
+  }
+
+  DashboardData copyWith({
+    DashboardSummary? summary,
+    List<IdeaModel>? recentIdeas,
+    List<IdeaModel>? myRecentIdeas,
+  }) {
+    return DashboardData(
+      user: user,
+      summary: summary ?? this.summary,
+      recentIdeas: recentIdeas ?? this.recentIdeas,
+      myRecentIdeas: myRecentIdeas ?? this.myRecentIdeas,
     );
   }
 }

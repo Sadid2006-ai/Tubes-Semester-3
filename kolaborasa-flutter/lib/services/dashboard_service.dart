@@ -22,4 +22,23 @@ class DashboardService {
       throw ApiClient.parseError(error);
     }
   }
+
+  Future<String> updateIdeaStatus({
+    required int ideaId,
+    required String status,
+  }) async {
+    try {
+      final response = await _dio.patch(
+        '/ideas/$ideaId/status',
+        data: {'status': status},
+      );
+      final rawData = response.data?['data'];
+      if (rawData is Map && rawData['status'] != null) {
+        return rawData['status'].toString();
+      }
+      throw ApiException(message: 'Format respons status ide tidak valid.');
+    } catch (error) {
+      throw ApiClient.parseError(error);
+    }
+  }
 }

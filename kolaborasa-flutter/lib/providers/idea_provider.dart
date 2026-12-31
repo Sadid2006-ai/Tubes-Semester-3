@@ -15,6 +15,7 @@ class IdeaProvider extends ChangeNotifier {
   int _totalIdeasCount = 0;
   bool _homeLoading = false;
   String? _homeError;
+  int _homeRequestId = 0;
 
   // State List Ide
   List<IdeaModel> _ideas = [];
@@ -24,6 +25,7 @@ class IdeaProvider extends ChangeNotifier {
   String? _listError;
   String _locationFilter = '';
   int? _categoryIdFilter;
+  int _listRequestId = 0;
 
   // State Detail Ide
   IdeaModel? _selectedIdea;
@@ -55,6 +57,7 @@ class IdeaProvider extends ChangeNotifier {
   bool isLiking(int ideaId) => _likingIdeaIds.contains(ideaId);
 
   Future<void> fetchHomeData() async {
+    final requestId = ++_homeRequestId;
     _homeLoading = true;
     _homeError = null;
     notifyListeners();
@@ -64,14 +67,19 @@ class IdeaProvider extends ChangeNotifier {
         _ideaService.getLatestIdeas(limit: 9),
         _ideaService.getIdeas(page: 1, perPage: 1),
       ]);
+      if (requestId != _homeRequestId) return;
       _latestIdeas = results[0] as List<IdeaModel>;
       final paginated = results[1] as PaginatedIdeas;
       _totalIdeasCount = paginated.meta.total;
     } catch (e) {
-      _homeError = ApiClient.parseError(e).message;
+      if (requestId == _homeRequestId) {
+        _homeError = ApiClient.parseError(e).message;
+      }
     } finally {
-      _homeLoading = false;
-      notifyListeners();
+      if (requestId == _homeRequestId) {
+        _homeLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -98,7 +106,9 @@ class IdeaProvider extends ChangeNotifier {
   Future<void> fetchIdeas({bool refresh = false}) async {
     if (_listLoading && !refresh) return;
 
+    final requestId = ++_listRequestId;
     _listLoading = true;
+    _loadingMore = false;
     _listError = null;
     notifyListeners();
 
@@ -109,19 +119,25 @@ class IdeaProvider extends ChangeNotifier {
         location: _locationFilter,
         categoryId: _categoryIdFilter,
       );
+      if (requestId != _listRequestId) return;
       _ideas = result.data;
       _meta = result.meta;
     } catch (e) {
-      _listError = ApiClient.parseError(e).message;
+      if (requestId == _listRequestId) {
+        _listError = ApiClient.parseError(e).message;
+      }
     } finally {
-      _listLoading = false;
-      notifyListeners();
+      if (requestId == _listRequestId) {
+        _listLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> loadMoreIdeas() async {
     if (_listLoading || _loadingMore || !hasMore) return;
 
+    final requestId = _listRequestId;
     _loadingMore = true;
     notifyListeners();
 
@@ -133,13 +149,16 @@ class IdeaProvider extends ChangeNotifier {
         location: _locationFilter,
         categoryId: _categoryIdFilter,
       );
+      if (requestId != _listRequestId) return;
       _ideas = [..._ideas, ...result.data];
       _meta = result.meta;
     } catch (_) {
       // Abaikan error load more agar list yang sudah tampil tetap terjaga.
     } finally {
-      _loadingMore = false;
-      notifyListeners();
+      if (requestId == _listRequestId) {
+        _loadingMore = false;
+        notifyListeners();
+      }
     }
   }
 
