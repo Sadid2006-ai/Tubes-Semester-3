@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../utils/auth';
 import SearchBar from '../components/SearchBar';
 import IdeaCard from '../components/IdeaCard';
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [location, setLocation] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -44,12 +46,22 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user?.id]);
 
   const handleRetry = () => {
     setError('');
     setLoading(true);
     setReloadKey((prev) => prev + 1);
+  };
+
+  const handleLikeUpdated = (ideaId, likesCount, isLiked) => {
+    setLatestIdeas((prev) =>
+      prev.map((item) =>
+        item.id === ideaId
+          ? { ...item, likes_count: likesCount, is_liked: isLiked }
+          : item
+      )
+    );
   };
 
   const handleSearch = (nextCategory = categoryId) => {
@@ -198,7 +210,12 @@ export default function HomePage() {
             <>
               <div className="ideas-grid">
                 {visibleIdeas.map((idea) => (
-                  <IdeaCard key={idea.id} idea={idea} showLike={false} />
+                  <IdeaCard
+                    key={idea.id}
+                    idea={idea}
+                    showLike
+                    onLikeUpdated={handleLikeUpdated}
+                  />
                 ))}
               </div>
 

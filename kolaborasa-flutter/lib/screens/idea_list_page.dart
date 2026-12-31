@@ -237,7 +237,7 @@ class _CompactHeroWithSearch extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               Image.asset(
-                'assets/images/hero.png',
+                'assets/images/gambar_kota_2.jpeg',
                 fit: BoxFit.cover,
               ),
               Container(

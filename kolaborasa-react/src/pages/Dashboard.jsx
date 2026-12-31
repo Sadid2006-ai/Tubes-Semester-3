@@ -74,6 +74,7 @@ export default function Dashboard() {
     ? dashboardData.recent_ideas
     : [];
 
+<<<<<<< HEAD
   const openStatusDialog = (idea) => {
     setStatusIdea(idea);
     setSelectedStatus(idea.status);
@@ -131,6 +132,21 @@ export default function Dashboard() {
     } finally {
       setSavingStatus(false);
     }
+=======
+  const handleLikeUpdated = (ideaId, likesCount, isLiked) => {
+    setDashboardData((prev) => {
+      if (!prev) return prev;
+      const list = Array.isArray(prev.recent_ideas) ? prev.recent_ideas : [];
+      return {
+        ...prev,
+        recent_ideas: list.map((item) =>
+          item.id === ideaId
+            ? { ...item, likes_count: likesCount, is_liked: isLiked }
+            : item
+        ),
+      };
+    });
+>>>>>>> e10da1b5347561a7e68f1cce4949000e431ebe8d
   };
 
   const stats = [
@@ -240,6 +256,7 @@ export default function Dashboard() {
                 <div className="ideas-grid dashboard-ideas-grid">
                   {recentIdeas.map((idea) => (
                     <div className="dashboard-idea-card" key={idea.id}>
+<<<<<<< HEAD
                       <IdeaCard idea={idea} showLike={false} />
                       <div className="dashboard-status-control">
                         <span
@@ -261,6 +278,22 @@ export default function Dashboard() {
                           Ubah Status
                         </button>
                       </div>
+=======
+                      <IdeaCard
+                        idea={idea}
+                        showLike
+                        onLikeUpdated={handleLikeUpdated}
+                      />
+                      <span
+                        className={`dashboard-status dashboard-status--${String(
+                          idea.status
+                        )
+                          .toLowerCase()
+                          .replaceAll(" ", "-")}`}
+                      >
+                        {idea.status}
+                      </span>
+>>>>>>> e10da1b5347561a7e68f1cce4949000e431ebe8d
                     </div>
                   ))}
                 </div>
